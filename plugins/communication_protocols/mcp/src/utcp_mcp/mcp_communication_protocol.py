@@ -541,9 +541,10 @@ class McpCommunicationProtocol(CommunicationProtocol):
                         # Convert mcp.Tool to utcp.data.tool.Tool
                         utcp_tool = Tool(
                             name=mcp_tool.name,
-                            description=mcp_tool.description,
+                            # MCP leaves description and outputSchema optional; Tool does not accept None.
+                            description=mcp_tool.description or "",
                             inputs=mcp_tool.inputSchema,
-                            outputs=mcp_tool.outputSchema,
+                            outputs=mcp_tool.outputSchema or {},
                             tool_call_template=manual_call_template
                         )
                         all_tools.append(utcp_tool)
