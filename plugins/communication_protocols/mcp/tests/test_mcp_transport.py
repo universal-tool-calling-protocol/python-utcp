@@ -2,6 +2,7 @@ import sys
 import os
 import pytest
 import pytest_asyncio
+from mcp.types import Tool as McpTool
 
 from utcp_mcp.mcp_communication_protocol import McpCommunicationProtocol
 from utcp_mcp.mcp_call_template import McpCallTemplate, McpConfig
@@ -64,6 +65,29 @@ async def test_register_manual_discovers_tools(transport: McpCommunicationProtoc
     assert f"{SERVER_NAME}.greet" in tool_names
     assert f"{SERVER_NAME}.list_items" in tool_names
     assert f"{SERVER_NAME}.add_numbers" in tool_names
+
+
+@pytest.mark.asyncio
+async def test_register_manual_accepts_tools_without_optional_fields(
+    transport: McpCommunicationProtocol, mcp_manual: McpCallTemplate, monkeypatch
+):
+    """MCP makes a tool's description and outputSchema optional."""
+
+    async def list_tools(server_name, manual_call_template):
+        return [
+            McpTool(name="no_output", description="No output schema", inputSchema={"type": "object"}),
+            McpTool(name="no_description", inputSchema={"type": "object"}, outputSchema={"type": "object"}),
+        ]
+
+    monkeypatch.setattr(transport, "_list_tools_with_session", list_tools)
+
+    result = await transport.register_manual(None, mcp_manual)
+
+    assert result.success, result.errors
+    no_output, no_description = result.manual.tools
+    assert no_output.outputs.type is None
+    assert no_description.description == ""
+    assert no_description.outputs.type == "object"
 
 
 @pytest.mark.asyncio
